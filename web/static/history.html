@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check History - AI Analytics Orchestrator</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">AI Analytics Orchestrator</div>
+        <div class="nav-links">
+            <a href="/">Dashboard</a>
+            <a href="/run">Run Checks</a>
+            <a href="/history" class="active">History</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <header class="page-header">
+            <h1>Check History</h1>
+            <p>Recent consistency check results</p>
+        </header>
+
+        <div class="history-container" id="historyContainer">
+            <p class="loading">Loading history...</p>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+    <script>
+        async function loadHistory() {
+            const container = document.getElementById('historyContainer');
+            
+            try {
+                const history = await getCheckHistory();
+                
+                if (history.length === 0) {
+                    container.innerHTML = '<p class="empty-state">No checks found. <a href="/run">Run your first check</a></p>';
+                    return;
+                }
+                
+                container.innerHTML = history.map(check => {
+                    const timestamp = new Date(check.timestamp).toLocaleString();
+                    const statusClass = check.inconsistencies_count > 0 ? 'warning' : 'success';
+                    const statusIcon = check.inconsistencies_count > 0 ? '⚠️' : '✓';
+                    const sources = JSON.parse(check.sources_checked).join(', ');
+                    
+                    return `
+                        <div class="history-item ${statusClass}">
+                            <div class="history-header">
+                                <span class="history-icon">${statusIcon}</span>
+                                <span class="history-time">${timestamp}</span>
+                                <span class="history-badge">${check.inconsistencies_count} issue${check.inconsistencies_count !== 1 ? 's' : ''}</span>
+                            </div>
+                            <div class="history-details">
+                                <p><strong>Sources:</strong> ${sources}</p>
+                                <p><strong>Jira:</strong> ${check.jira_count} | <strong>SQL:</strong> ${check.sql_count} | <strong>Looker:</strong> ${check.looker_count}</p>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (error) {
+                container.innerHTML = `<p class="error">Error loading history: ${error.message}</p>`;
+            }
+        }
+        
+        loadHistory();
+    </script>
+</body>
+</html>

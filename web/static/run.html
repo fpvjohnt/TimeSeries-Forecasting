@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Run Consistency Check - AI Analytics Orchestrator</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">AI Analytics Orchestrator</div>
+        <div class="nav-links">
+            <a href="/">Dashboard</a>
+            <a href="/run" class="active">Run Checks</a>
+            <a href="/history">History</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <header class="page-header">
+            <h1>Run Consistency Check</h1>
+            <p>Configure and execute a data consistency check across sources</p>
+        </header>
+
+        <div class="form-card">
+            <h2>🎯 Smart Data Source Configuration</h2>
+            
+            <!-- Jira Smart Interface -->
+            <div class="smart-section" id="jiraSection">
+                <h3>📊 Jira Configuration</h3>
+                
+                <div class="form-group">
+                    <label for="projectSelect">Select Project</label>
+                    <select id="projectSelect" onchange="loadEpics()">
+                        <option value="">-- Select Project --</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="epicGroup" style="display: none;">
+                    <label for="epicSelect">Select Epic</label>
+                    <select id="epicSelect" onchange="loadTickets()">
+                        <option value="">-- Select Epic --</option>
+                    </select>
+                </div>
+
+                <div id="ticketPreview" class="preview-box" style="display: none;">
+                    <h4>Active Tickets Preview</h4>
+                    <div id="ticketStats" class="stats-grid"></div>
+                    <div id="ticketList" class="ticket-list"></div>
+                </div>
+            </div>
+
+            <!-- SQL Natural Language Interface -->
+            <div class="smart-section" id="sqlSection">
+                <h3>💬 Natural Language SQL Query</h3>
+                
+                <div class="form-group">
+                    <label for="nlQuery">Ask your question in plain English</label>
+                    <textarea id="nlQuery" rows="3" placeholder="Examples:
+• How many open tickets in APT for December?
+• Show me all 2025 monthly totals
+• Count tickets in AP Technology for 2024"></textarea>
+                    <button class="btn btn-small" onclick="parseNLQuery()" style="margin-top: 0.5rem;">🔍 Parse Query</button>
+                </div>
+
+                <div id="sqlPreview" class="preview-box" style="display: none;">
+                    <h4>Generated SQL</h4>
+                    <div class="code-block" id="generatedSQL"></div>
+                    <div class="parameters" id="parsedParams"></div>
+                </div>
+            </div>
+
+            <!-- Tableau Dashboard Selector -->
+            <div class="smart-section" id="tableauSection">
+                <h3>📈 Tableau Dashboard</h3>
+                
+                <div class="form-group">
+                    <label for="dashboardSelect">Select Dashboard</label>
+                    <select id="dashboardSelect">
+                        <option value="">-- Select Dashboard --</option>
+                    </select>
+                </div>
+
+                <div class="info-box">
+                    ℹ️ The selected dashboard will be validated against your data sources
+                </div>
+            </div>
+
+            <!-- Looker Metrics Selector -->
+            <div class="smart-section" id="lookerSection">
+                <h3>📊 Looker Metrics</h3>
+                
+                <div class="form-group">
+                    <label>Select Metrics to Validate</label>
+                    <div id="lookerMetrics" class="metric-checkboxes"></div>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button class="btn btn-primary" onclick="runSmartCheck()">🚀 Run Smart Check</button>
+                <button class="btn btn-secondary" onclick="window.location.href='/'">Cancel</button>
+            </div>
+
+            <div id="checkStatus" class="status-message" style="display: none;"></div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+    <script src="/static/smart.js"></script>
+</body>
+</html>

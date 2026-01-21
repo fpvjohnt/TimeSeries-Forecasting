@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Analytics Orchestrator - Status Dashboard</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">AI Analytics Orchestrator</div>
+        <div class="nav-links">
+            <a href="/" class="active">Dashboard</a>
+            <a href="/run">Run Checks</a>
+            <a href="/history">History</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <header class="page-header">
+            <h1>Data Quality Overview</h1>
+            <p class="last-check">Last Check: <span id="lastCheckTime">Loading...</span></p>
+        </header>
+
+        <div class="card-grid">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Jira</h3>
+                    <span class="status-badge" id="jiraStatus">—</span>
+                </div>
+                <div class="card-body">
+                    <div class="quality-score" id="jiraQuality">—%</div>
+                    <p class="quality-label">Quality Score</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>SQL</h3>
+                    <span class="status-badge" id="sqlStatus">—</span>
+                </div>
+                <div class="card-body">
+                    <div class="quality-score" id="sqlQuality">—%</div>
+                    <p class="quality-label">Quality Score</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>Tableau</h3>
+                    <span class="status-badge" id="tableauStatus">—</span>
+                </div>
+                <div class="card-body">
+                    <div class="quality-score" id="tableauQuality">—%</div>
+                    <p class="quality-label">Quality Score</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>Looker</h3>
+                    <span class="status-badge" id="lookerStatus">—</span>
+                </div>
+                <div class="card-body">
+                    <div class="quality-score" id="lookerQuality">—%</div>
+                    <p class="quality-label">Quality Score</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <h2>Summary</h2>
+            <div class="summary-grid">
+                <div class="summary-item">
+                    <div class="summary-value" id="totalChecks">—</div>
+                    <div class="summary-label">Total Checks</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-value" id="inconsistencies">—</div>
+                    <div class="summary-label">Current Inconsistencies</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-value" id="sourcesChecked">—</div>
+                    <div class="summary-label">Sources Checked</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="actions">
+            <button class="btn btn-primary" onclick="window.location.href='/run'">Run New Check</button>
+            <button class="btn btn-secondary" onclick="window.location.href='/history'">View History</button>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+    <script>
+        // Auto-refresh every 5 minutes
+        setInterval(loadStatus, 300000);
+        
+        // Load status on page load
+        loadStatus();
+    </script>
+</body>
+</html>

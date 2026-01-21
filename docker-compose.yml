@@ -1,0 +1,35 @@
+version: '3.8'
+
+services:
+  orchestrator:
+    build: .
+    container_name: ai_analytics_orchestrator
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    environment:
+      - SQL_MCP_URL=${SQL_MCP_URL:-http://localhost:8080}
+      - JIRA_URL=${JIRA_URL:-https://jira.nordstrom.com}
+      - JIRA_TOKEN=${JIRA_TOKEN}
+      - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL}
+      - SMTP_HOST=${SMTP_HOST}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USER=${SMTP_USER}
+      - SMTP_PASSWORD=${SMTP_PASSWORD}
+      - EMAIL_FROM=${EMAIL_FROM}
+      - EMAIL_TO=${EMAIL_TO}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    command: python web/run_server.py
+    restart: unless-stopped
+    networks:
+      - orchestrator_network
+
+networks:
+  orchestrator_network:
+    driver: bridge
+
+volumes:
+  data:
+  logs:
