@@ -42,16 +42,22 @@ class NaturalLanguageQueryProcessor:
             "description": None
         }
         
-        # Extract project
-        project_match = re.search(r'\b(apt?|ap technology)\b', nl_query)
-        if project_match:
-            result["parameters"]["project"] = "APT"
+        # Extract assignment group
+        assignment_group_match = re.search(r'\b(apt?|ap technology|aptech)\b', nl_query)
+        if assignment_group_match:
+            result["parameters"]["assignment_group"] = "AP Technology (APTech)"
         
         # Extract status
         if 'open' in nl_query or 'active' in nl_query:
             result["parameters"]["status"] = "open"
+        elif 'canceled' in nl_query or 'cancelled' in nl_query:
+            result["parameters"]["status"] = "canceled"
         elif 'closed' in nl_query:
             result["parameters"]["status"] = "closed"
+        elif 'on hold' in nl_query or 'hold' in nl_query:
+            result["parameters"]["status"] = "on_hold"
+        elif 'new' in nl_query:
+            result["parameters"]["status"] = "new"
         
         # Extract time period
         year_match = re.search(r'\b(20\d{2})\b', nl_query)
@@ -86,23 +92,30 @@ class NaturalLanguageQueryProcessor:
         conditions = []
         
         # Assignment Group filter (APTech)
-        if params.get("project"):
-            if params["project"] == "APT":
-                conditions.append("dv_assignment_group = 'AP Technology (APTech)'")
-            else:
-                conditions.append(f"dv_assignment_group LIKE '%{params['project']}%'")
+        if params.get("assignment_group"):
+            conditions.append(f"dv_assignment_group = '{params['assignment_group']}'")
+        else:
+            # Default to APTech if no assignment group specified
+            conditions.append("dv_assignment_group = 'AP Technology (APTech)'")
         
-        # Status filter - use closed_at field for truly closed tickets
+        # Status filter
         date_field = "sys_created_on"
         if params.get("status"):
             if params["status"] == "closed":
-                # Only truly closed tickets (state = 6, not canceled which is state = 7)
+                # State 6 = Closed (but data shows 0 tickets in this state)
                 conditions.append("state = '6'")
-                date_field = "closed_at"  # Use closed date for closed tickets
-            elif params["status"] == "open":
-                conditions.append("state IN ('1', '2', '3')")
+                date_field = "closed_at"
             elif params["status"] == "canceled":
+                # State 7 = Canceled (most common "completed" state in APTech)
                 conditions.append("state = '7'")
+                date_field = "closed_at"
+            elif params["status"] == "open":
+                # States 1,2,3 = New, In Progress, On Hold
+                conditions.append("state IN ('1', '2', '3')")
+            elif params["status"] == "new":
+                conditions.append("state = '1'")
+            elif params["status"] == "on_hold":
+                conditions.append("state = '3'")
             else:
                 conditions.append(f"state = '{params['status']}'")
         
@@ -135,11 +148,11 @@ SELECT COUNT(*) as total_tickets FROM (
         conditions = []
         
         # Assignment Group filter
-        if params.get("project"):
-            if params["project"] == "APT":
-                conditions.append("dv_assignment_group = 'AP Technology (APTech)'")
-            else:
-                conditions.append(f"dv_assignment_group LIKE '%{params['project']}%'")
+        if params.get("assignment_group"):
+            conditions.append(f"dv_assignment_group = '{params['assignment_group']}'")
+        else:
+            # Default to APTech if no assignment group specified
+            conditions.append("dv_assignment_group = 'AP Technology (APTech)'")
         
         # Status filter
         if params.get("status"):
@@ -184,11 +197,11 @@ ORDER BY month, status
         conditions = []
         
         # Assignment Group filter
-        if params.get("project"):
-            if params["project"] == "APT":
-                conditions.append("dv_assignment_group = 'AP Technology (APTech)'")
-            else:
-                conditions.append(f"dv_assignment_group LIKE '%{params['project']}%'")
+        if params.get("assignment_group"):
+            conditions.append(f"dv_assignment_group = '{params['assignment_group']}'")
+        else:
+            # Default to APTech if no assignment group specified
+            conditions.append("dv_assignment_group = 'AP Technology (APTech)'")
         
         # Status filter
         date_field = "sys_created_on"
