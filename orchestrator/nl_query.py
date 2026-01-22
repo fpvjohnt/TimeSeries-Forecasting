@@ -102,8 +102,9 @@ class NaturalLanguageQueryProcessor:
         date_field = "sys_created_on"
         if params.get("status"):
             if params["status"] == "closed":
-                # State 6 = Closed (but data shows 0 tickets in this state)
-                conditions.append("state = '6'")
+                # "Closed" = tickets with closed_at date (matches Tableau logic)
+                # Don't filter by state - Tableau includes all states with closed_at
+                conditions.append("closed_at IS NOT NULL")
                 date_field = "closed_at"
             elif params["status"] == "canceled":
                 # State 7 = Canceled (most common "completed" state in APTech)
@@ -134,8 +135,16 @@ class NaturalLanguageQueryProcessor:
         
         where_clause = " AND ".join(conditions) if conditions else "1=1"
         
-        # Query both incident and sc_task tables
-        return f"""
+        # For "closed" status, query incident table only (matches Tableau)
+        # For other statuses, query both incident and sc_task tables
+        if params.get("status") == "closed":
+            return f"""
+SELECT COUNT(*) as total_tickets
+FROM incident
+WHERE {where_clause}
+"""
+        else:
+            return f"""
 SELECT COUNT(*) as total_tickets FROM (
     SELECT number, state, dv_assignment_group, sys_created_on, closed_at FROM incident WHERE {where_clause}
     UNION ALL
