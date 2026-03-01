@@ -9,8 +9,9 @@ This orchestrator coordinates calls to multiple data sources through MCP servers
 - **SQL Database** (remote MCP via HTTP on VM) - Query analytical data
 - **Tableau** (local MCP) - Capture dashboard screenshots
 - **Looker** (local MCP) - Fetch metric definitions
+- **R Analytics** (remote MCP via HTTP) - Statistical analysis, forecasting, mixed models
 
-The orchestrator treats MCPs as tools and performs reasoning over the aggregated results to validate consistency, perform root cause analysis, and analyze metrics.
+The orchestrator treats MCPs as tools and performs reasoning over the aggregated results to validate consistency, perform root cause analysis, and analyze metrics with advanced statistical methods.
 
 ## Project Structure
 
@@ -20,10 +21,15 @@ ai_analytics_orchestrator/
 │   ├── __init__.py          # Package initialization
 │   ├── main.py              # CLI entry point
 │   ├── config.py            # MCP endpoints + settings
-│   ├── mcp_clients.py       # Wrappers for MCP servers
+│   ├── mcp_clients.py       # Wrappers for MCP servers (includes R Analytics)
 │   ├── agents.py            # Reasoning + orchestration logic
 │   ├── workflows.py         # Consistency checks, RCA, analysis flows
 │   └── models.py            # Shared data schemas
+├── r_analytics_mcp/
+│   ├── server.R             # R Analytics MCP server
+│   ├── run_server.R         # Server startup script
+│   ├── install_packages.R   # R package installation
+│   └── README.md            # R Analytics documentation
 ├── requirements.txt         # Python dependencies
 └── README.md               # This file
 ```
@@ -47,7 +53,21 @@ ai_analytics_orchestrator/
    export SQL_MCP_URL="http://your-vm-ip:8080"
    ```
 
-3. **Ensure local MCPs are running:**
+3. **Set up R Analytics MCP server (optional but recommended):**
+   ```bash
+   cd r_analytics_mcp
+   Rscript install_packages.R
+   Rscript run_server.R  # Runs on port 8888 by default
+   ```
+   
+   Or set custom port:
+   ```bash
+   export R_ANALYTICS_PORT=9999
+   export R_ANALYTICS_MCP_URL="http://localhost:9999"
+   Rscript run_server.R
+   ```
+
+4. **Ensure local MCPs are running:**
    - Jira MCP server
    - Tableau MCP server
    - Looker MCP server
@@ -105,11 +125,14 @@ The consistency check returns a JSON structure with:
 
 ✅ Initial project structure
 ✅ Basic CLI command: `run_consistency_check`
-✅ MCP client wrappers (placeholder implementations)
+✅ MCP client wrappers for all data sources
 ✅ Orchestration and workflow framework
+✅ R Analytics MCP server with statistical analysis
+✅ Jira REST API integration
+✅ SQL MCP integration
+✅ Cross-validation and forecasting with R
 
-🔲 Actual MCP integration (TODO)
-🔲 Inconsistency detection logic (TODO)
+🔲 Enhanced inconsistency detection logic (TODO)
 🔲 Root cause analysis workflow (TODO)
 🔲 Metric validation workflow (TODO)
 
@@ -130,7 +153,11 @@ Configuration is managed via `config.py` and can be customized through:
 
 ### Environment Variables
 
-- `SQL_MCP_URL`: URL for remote SQL MCP server (default: http://localhost:8080)
+- `SQL_MCP_URL`: URL for remote SQL MCP server (default: http://10.16.15.179:8787)
+- `R_ANALYTICS_MCP_URL`: URL for R Analytics MCP server (default: http://localhost:8888)
+- `R_ANALYTICS_PORT`: Port for R Analytics server (default: 8888)
+- `JIRA_TOKEN`: Jira API token for authentication
+- `JIRA_PROJECTS`: Comma-separated list of Jira projects (default: APT)
 - `LOG_LEVEL`: Logging level (default: INFO)
 
 ## Architecture

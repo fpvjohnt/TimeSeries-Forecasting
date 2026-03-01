@@ -4,17 +4,23 @@ This file provides guidance to WARP (warp.dev) when working with code in this re
 
 ## Project Overview
 
-AI Analytics Orchestrator coordinates multiple MCP (Model Context Protocol) servers to perform analytics validation and reasoning across Jira, SQL databases, Tableau, and Looker.
+AI Analytics Orchestrator coordinates multiple MCP (Model Context Protocol) servers to perform analytics validation and reasoning across Jira, SQL databases, Tableau, Looker, and R Analytics for statistical analysis.
 
 ## Common Commands
 
 ### Setup
 ```bash
-# Install dependencies
+# Install Python dependencies
 pip install -r requirements.txt
 
-# Configure SQL MCP endpoint
+# Configure MCP endpoints
 export SQL_MCP_URL="http://your-vm-ip:8080"
+export R_ANALYTICS_MCP_URL="http://localhost:8888"
+
+# Set up R Analytics MCP server (optional)
+cd r_analytics_mcp
+Rscript install_packages.R
+Rscript run_server.R  # Or use ./start.sh
 ```
 
 ### Running the Orchestrator
@@ -55,8 +61,11 @@ The orchestrator follows a 5-layer architecture where each layer has a specific 
 
 ### MCP Integration Architecture
 - **Local MCPs**: Jira, Tableau, Looker run as local processes (stdio-based communication expected)
-- **Remote MCP**: SQL MCP runs on a VM and is accessed via HTTP
-- `SQLMCPClient` uses `requests` for HTTP calls with configurable timeout
+- **Remote MCPs**: 
+  - SQL MCP runs on a VM and is accessed via HTTP
+  - R Analytics MCP runs locally or remotely via HTTP (plumber-based REST API)
+- `SQLMCPClient` and `RAnalyticsMCPClient` use `requests` for HTTP calls with configurable timeout
+- R Analytics MCP provides statistical analysis, forecasting, mixed models, and cross-validation
 - Other clients expect MCP SDK integration (currently placeholder implementations)
 
 ### Key Design Patterns
@@ -73,10 +82,18 @@ The orchestrator follows a 5-layer architecture where each layer has a specific 
 - Future: Will support loading from config files
 
 ### `mcp_clients.py`
-- Contains four client classes: `SQLMCPClient`, `JiraMCPClient`, `TableauMCPClient`, `LookerMCPClient`
+- Contains five client classes: `SQLMCPClient`, `JiraMCPClient`, `TableauMCPClient`, `LookerMCPClient`, `RAnalyticsMCPClient`
 - All methods return typed model objects (not raw JSON)
-- SQL client uses HTTP requests; local clients will use MCP SDK
-- Current implementations are placeholders returning mock data
+- SQL and R Analytics clients use HTTP requests for remote communication
+- R Analytics client provides:
+  - Time series forecasting (ARIMA, ETS, Prophet, TBATS)
+  - Statistical tests (t-test, ANOVA, chi-square, Wilcoxon, Kruskal-Wallis)
+  - Mixed effects models (lme4, nlme)
+  - Model inference (linear, logistic, Poisson)
+  - Cross-validation across data sources
+  - Statistical report generation
+- Jira client uses REST API with authentication
+- Local clients (Tableau, Looker) will use MCP SDK
 
 ### `agents.py`
 - `AnalyticsOrchestrator` is the main orchestration class
@@ -92,8 +109,9 @@ The orchestrator follows a 5-layer architecture where each layer has a specific 
 
 ### `models.py`
 - Dataclass-based models for type safety
-- Core models: `JiraMetric`, `SQLMetric`, `TableauSnapshot`, `LookerMetric`
-- `ConsistencyCheckResult` aggregates all source data and inconsistencies
+- Core models: `JiraMetric`, `SQLMetric`, `TableauSnapshot`, `LookerMetric`, `RAnalyticsResult`
+- `RAnalyticsResult` supports multiple analysis types with flexible result structure
+- `ConsistencyCheckResult` aggregates all source data including R analytics results
 - All models include `metadata` dict for extensibility
 
 ### `main.py`
@@ -107,30 +125,44 @@ The orchestrator follows a 5-layer architecture where each layer has a specific 
 ### Implemented
 - Complete layered architecture with all modules
 - CLI with `run_consistency_check` command
-- MCP client wrapper interfaces
-- Data models and type definitions
-- Workflow framework
+- MCP client wrapper interfaces for all data sources
+- R Analytics MCP server with full statistical capabilities
+- Jira REST API integration
+- SQL MCP integration
+- Data models and type definitions including R Analytics
+- Workflow framework with R Analytics cross-validation
+- Automatic forecasting when sufficient historical data exists
 
 ### TODO (as noted in code)
-- Actual MCP SDK integration in `mcp_clients.py`
-- Real inconsistency detection logic in `agents.py`
-- RCA workflow implementation
-- Metric validation workflow implementation
+- MCP SDK integration for Tableau and Looker (currently placeholders)
+- Enhanced inconsistency detection with statistical significance testing
+- RCA workflow implementation leveraging R statistical tests
+- Metric validation workflow with R model inference
 - Config file support
 - Logging infrastructure
-- Unit tests
-- Error handling and retries
+- Unit tests for all clients and workflows
+- Error handling and retries for R Analytics calls
 
 ## Environment Variables
 
-- `SQL_MCP_URL`: HTTP endpoint for remote SQL MCP server (default: `http://localhost:8080`)
+- `SQL_MCP_URL`: HTTP endpoint for remote SQL MCP server (default: `http://10.16.15.179:8787`)
+- `R_ANALYTICS_MCP_URL`: HTTP endpoint for R Analytics MCP server (default: `http://localhost:8888`)
+- `R_ANALYTICS_PORT`: Port for R Analytics server (default: `8888`)
+- `JIRA_TOKEN`: Jira API token for authentication
+- `JIRA_PROJECTS`: Comma-separated list of Jira projects (default: `APT`)
 - `LOG_LEVEL`: Logging verbosity (default: `INFO`)
 
-## Local MCPs Required
+## MCP Servers
 
+### Local MCPs
 The orchestrator expects these MCP servers to be running locally:
 - Jira MCP server
 - Tableau MCP server  
 - Looker MCP server
 
-The SQL MCP runs remotely on a VM and is accessed via HTTP.
+### Remote MCPs
+- **SQL MCP**: Runs on a VM (10.16.15.179:8787) and is accessed via HTTP
+- **R Analytics MCP**: Can run locally (default port 8888) or remotely via HTTP
+  - Start with: `cd r_analytics_mcp && ./start.sh`
+  - Provides statistical analysis, forecasting, mixed models, and cross-validation
+  - See `r_analytics_mcp/README.md` for detailed documentation

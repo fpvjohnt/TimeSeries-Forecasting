@@ -2,7 +2,7 @@
 
 from typing import List, Dict, Any
 
-from .mcp_clients import JiraMCPClient, SQLMCPClient, TableauMCPClient, LookerMCPClient
+from .mcp_clients import JiraMCPClient, SQLMCPClient, TableauMCPClient, LookerMCPClient, RAnalyticsMCPClient
 from .models import ConsistencyCheckResult
 
 
@@ -14,6 +14,7 @@ class AnalyticsOrchestrator:
         self.sql_client = SQLMCPClient()
         self.tableau_client = TableauMCPClient()
         self.looker_client = LookerMCPClient()
+        self.r_analytics_client = RAnalyticsMCPClient()
     
     def run_consistency_check(
         self,
@@ -21,7 +22,8 @@ class AnalyticsOrchestrator:
         sql_query: str = None,
         tableau_dashboard: str = "main",
         looker_metrics: List[str] = None,
-        expected_status_counts: Dict[str, int] = None
+        expected_status_counts: Dict[str, int] = None,
+        run_r_analytics: bool = True
     ) -> ConsistencyCheckResult:
         """Run consistency check across all data sources.
         
@@ -31,6 +33,7 @@ class AnalyticsOrchestrator:
             tableau_dashboard: Name of Tableau dashboard to capture
             looker_metrics: List of metric names to fetch from Looker
             expected_status_counts: Optional dict of expected status counts from Tableau/other source
+            run_r_analytics: Whether to run R statistical analysis
             
         Returns:
             ConsistencyCheckResult with data from all sources
@@ -53,6 +56,38 @@ class AnalyticsOrchestrator:
         # Fetch Looker metric definitions
         looker_metric_defs = self.looker_client.get_metric_definitions(looker_metrics)
         
+        # Run R Analytics for cross-validation and forecasting
+        r_analytics_results = []
+        if run_r_analytics and status_breakdown:
+            # Prepare data for R Analytics cross-validation
+            source_data = {
+                "jira_total": status_breakdown.get("TOTAL", 0),
+                "sql_value": sql_metrics[0].metric_value if sql_metrics else 0
+            }
+            
+            # Add expected counts if provided
+            if expected_status_counts:
+                source_data["expected_total"] = expected_status_counts.get("TOTAL", 0)
+            
+            # Perform cross-validation using R
+            validation_result = self.r_analytics_client.cross_validate_data(
+                source_data=source_data,
+                metric_name="consistency_check"
+            )
+            r_analytics_results.append(validation_result)
+            
+            # If we have historical data, generate forecast
+            if len(jira_metrics) > 10:
+                # Extract time series data from metrics
+                historical_values = [m.metric_value for m in jira_metrics[:30]]
+                forecast_result = self.r_analytics_client.forecast_timeseries(
+                    data=historical_values,
+                    periods=7,
+                    method="arima",
+                    metric_name="jira_metrics_forecast"
+                )
+                r_analytics_results.append(forecast_result)
+        
         # Detect inconsistencies
         inconsistencies = self._detect_inconsistencies(
             status_breakdown, expected_status_counts
@@ -63,6 +98,7 @@ class AnalyticsOrchestrator:
             sql_metrics=sql_metrics,
             tableau_snapshot=tableau_snapshot,
             looker_metrics=looker_metric_defs,
+            r_analytics_results=r_analytics_results,
             inconsistencies=inconsistencies
         )
         

@@ -26,10 +26,16 @@ class MCPConfig:
     # Local MCPs
     tableau_mcp_enabled: bool = True
     looker_mcp_enabled: bool = True
+    r_analytics_mcp_enabled: bool = True
     
     # MCP Server IDs (for Warp integration)
     tableau_mcp_server_id: str = "2c8fd075-5405-437f-b3a3-f46edc0bcbfe"
     tableau_server_mcp_id: str = "2d125c57-ddd1-4456-8481-96743b602a1b"
+    r_analytics_mcp_server_id: str = os.getenv("R_ANALYTICS_MCP_SERVER_ID", "r-analytics-mcp")
+    
+    # R Analytics MCP settings
+    r_analytics_mcp_url: str = os.getenv("R_ANALYTICS_MCP_URL", "http://localhost:8888")
+    r_analytics_timeout: int = 60  # R analyses can take longer
     
     # Application settings
     log_level: str = os.getenv("LOG_LEVEL", "INFO")
