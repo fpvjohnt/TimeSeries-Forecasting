@@ -1,6 +1,10 @@
-# AI Analytics Orchestrator
+# Analytics validation and time series forecasting
 
-A local AI orchestration application that coordinates multiple MCP (Model Context Protocol) servers to perform analytics validation and reasoning.
+A Python and R prototype for investigating inconsistent metrics across ticketing, SQL and business intelligence tools. The workflow brings together Jira issue counts, SQL results and dashboard definitions. An R service supports statistical analysis and forecasting.
+
+**[Example queries](QUERY_EXAMPLES.md) · [R analytics setup](R_ANALYTICS_QUICKSTART.md) · [Command-line usage](USAGE.md)**
+
+The project is under development. Live integrations require configured data sources. Enhanced discrepancy detection and root cause analysis are still in progress.
 
 ## Overview
 
@@ -153,7 +157,7 @@ Configuration is managed via `config.py` and can be customized through:
 
 ### Environment Variables
 
-- `SQL_MCP_URL`: URL for remote SQL MCP server (default: http://10.16.15.179:8787)
+- `SQL_MCP_URL`: URL for remote SQL MCP server (set this to your deployment URL)
 - `R_ANALYTICS_MCP_URL`: URL for R Analytics MCP server (default: http://localhost:8888)
 - `R_ANALYTICS_PORT`: Port for R Analytics server (default: 8888)
 - `JIRA_TOKEN`: Jira API token for authentication
@@ -169,7 +173,3 @@ The orchestrator follows a layered architecture:
 3. **Orchestration Layer** (`agents.py`) - Coordinates MCP calls and reasoning
 4. **Client Layer** (`mcp_clients.py`) - MCP server communication
 5. **Model Layer** (`models.py`) - Data schemas
-
-## License
-
-TODO: Add license
